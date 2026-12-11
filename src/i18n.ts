@@ -1,7 +1,7 @@
 import type { Lang } from './data'
 
 const en = {
-  appName: 'Operating Model Studio',
+  appName: 'Prism',
   sample: 'Sample data',
   home: 'Projects',
   heroTitle: 'Turn alignment meetings into an agreed RACI',
@@ -76,7 +76,7 @@ const en = {
 }
 
 const ar: typeof en = {
-  appName: 'استوديو النموذج التشغيلي',
+  appName: 'بريزم',
   sample: 'بيانات تجريبية',
   home: 'المشاريع',
   heroTitle: 'حوّل اجتماعات المواءمة إلى مصفوفة أدوار متفق عليها',
