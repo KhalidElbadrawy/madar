@@ -16,3 +16,11 @@ Status: Phase 0 (look and feel on fictional sample data). Nothing is saved yet.
     npm run build
 
 The build is one self-contained file, `dist/index.html`, that runs offline. A copy is kept in `docs/index.html` so GitHub Pages can serve it.
+
+## Deploy
+
+Render: `render.yaml` defines a static site that rebuilds on every push to `main`.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/KhalidElbadrawy/madar)
+
+GitHub Pages: the `gh-pages` branch holds the built page.
