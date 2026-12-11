@@ -1,4 +1,6 @@
-# Prism
+# Madar (مدار)
+
+Every role in its orbit.
 
 A workshop tool for governance engagements. Each entity privately claims the activities it owns, the room sees where claims conflict or are missing, and the result becomes a traced RACI. Arabic and English, right-to-left supported.
 

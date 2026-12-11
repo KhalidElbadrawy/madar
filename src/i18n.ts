@@ -1,11 +1,11 @@
 import type { Lang } from './data'
 
 const en = {
-  appName: 'Prism',
+  appName: 'Madar',
   sample: 'Sample data',
   home: 'Projects',
-  heroTitle: 'Turn alignment meetings into an agreed RACI',
-  heroBody: 'Each entity states what it owns, privately. The room then sees where claims overlap and where nobody stepped forward, and settles only those points.',
+  heroTitle: 'Every role in its orbit',
+  heroBody: 'Madar turns alignment meetings into an agreed RACI and operating model. Each entity states what it owns, privately. The room then sees where roles collide and where nobody stepped forward, and settles only those points.',
   newProject: 'Start a new project',
   openFile: 'Open a project file',
   trySample: 'Try the sample project',
@@ -76,11 +76,11 @@ const en = {
 }
 
 const ar: typeof en = {
-  appName: 'بريزم',
+  appName: 'مدار',
   sample: 'بيانات تجريبية',
   home: 'المشاريع',
-  heroTitle: 'حوّل اجتماعات المواءمة إلى مصفوفة أدوار متفق عليها',
-  heroBody: 'تحدد كل جهة ما تملكه بشكل خاص، ثم يرى الحضور مواضع التداخل والأنشطة التي لم تتبنَّها أي جهة، ويحسمون تلك النقاط فقط.',
+  heroTitle: 'لكلِّ دورٍ مدارُه',
+  heroBody: 'يحوّل «مدار» اجتماعات المواءمة إلى مصفوفة أدوار ونموذج تشغيلي متفق عليهما. تحدد كل جهة ما تملكه بشكل خاص، ثم يرى الحضور مواضع تداخل الأدوار والأنشطة التي لم تتبنَّها أي جهة، ويحسمون تلك النقاط فقط.',
   newProject: 'ابدأ مشروعاً جديداً',
   openFile: 'افتح ملف مشروع',
   trySample: 'جرّب المشروع التجريبي',

@@ -36,9 +36,7 @@ export default function App() {
     <I18n.Provider value={ctx}>
       <header className="topbar">
         <button className="brand" onClick={() => setScreen('landing')}>
-          <span className="brand-mark" aria-hidden="true">
-            <i /><i /><i /><i />
-          </span>
+          <span className="brand-mark" aria-hidden="true"><i /></span>
           {ctx.t('appName')}
         </button>
         {screen !== 'landing' && (

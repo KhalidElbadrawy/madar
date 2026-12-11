@@ -41,10 +41,8 @@ html[dir='rtl'] h1, html[dir='rtl'] h2 { font-weight: 700; letter-spacing: 0; }
 /* Top bar */
 .topbar { display: flex; align-items: center; gap: 16px; background: var(--blue); color: #fff; padding: 0 24px; block-size: 56px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; color: #fff; }
-.brand-mark { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; inline-size: 20px; block-size: 20px; }
-.brand-mark i { background: #fff; }
-.brand-mark i:nth-child(2) { background: var(--pacific); }
-.brand-mark i:nth-child(3) { background: var(--light-blue); }
+.brand-mark { position: relative; inline-size: 22px; block-size: 22px; border: 2px solid #fff; border-radius: 50%; }
+.brand-mark i { position: absolute; inset-block-start: -4px; inset-inline-end: 1px; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--pacific); box-shadow: 0 0 0 2px var(--blue); }
 .crumb { display: flex; align-items: center; gap: 8px; font-size: 14px; opacity: .95; }
 .link-light { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .pill-light { font-size: 12px; font-weight: 600; padding: 2px 8px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 99px; }
