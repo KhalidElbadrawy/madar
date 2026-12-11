@@ -1,23 +1,40 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import { type Bi, type Claims, type Lang, initialClaims } from './data'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { type Bi, type Lang, type Project, prune } from './types'
 import { dict, type Key } from './i18n'
+import { downloadProject, saveProject } from './store'
 import Landing from './screens/Landing'
+import Setup from './screens/Setup'
 import Claim from './screens/Claim'
 import Reveal from './screens/Reveal'
 import Raci from './screens/Raci'
 
-export type Screen = 'landing' | 'claim' | 'reveal' | 'raci'
+export type Screen = 'landing' | 'setup' | 'claim' | 'reveal' | 'raci'
 
-type Ctx = { lang: Lang; t: (k: Key) => string; L: (b: Bi) => string; other: (b: Bi) => string }
+type Ctx = {
+  lang: Lang
+  t: (k: Key) => string
+  /** Text in the current language, falling back to the other one if it is blank. */
+  L: (b: Bi) => string
+  /** Text in the other language, or '' if it is blank or identical. */
+  other: (b: Bi) => string
+  date: (ms: number, withTime?: boolean) => string
+}
 const I18n = createContext<Ctx>(null!)
 export const useI18n = () => useContext(I18n)
 
-const steps: Screen[] = ['claim', 'reveal', 'raci']
+type PCtx = { project: Project; update: (fn: (p: Project) => Project) => void }
+const ProjectCtx = createContext<PCtx>(null!)
+export const useProject = () => useContext(ProjectCtx)
+
+const steps: Screen[] = ['setup', 'claim', 'reveal', 'raci']
 
 export default function App() {
   const [lang, setLang] = useState<Lang>('en')
   const [screen, setScreen] = useState<Screen>('landing')
-  const [claims, setClaims] = useState<Claims>(initialClaims)
+  const [project, setProject] = useState<Project | null>(null)
+  const [saved, setSaved] = useState(true)
+  const latest = useRef<Project | null>(null)
+  latest.current = project
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -25,37 +42,57 @@ export default function App() {
     document.title = dict[lang].appName
   }, [lang])
 
+  // Auto-save shortly after every change.
+  useEffect(() => {
+    if (!project) return
+    setSaved(false)
+    const h = setTimeout(() => saveProject(project).then(() => setSaved(true)), 250)
+    return () => clearTimeout(h)
+  }, [project])
+
+  const o: Lang = lang === 'ar' ? 'en' : 'ar'
   const ctx: Ctx = {
     lang,
     t: (k) => dict[lang][k],
-    L: (b) => b[lang],
-    other: (b) => b[lang === 'ar' ? 'en' : 'ar'],
+    L: (b) => b[lang] || b[o],
+    other: (b) => (b[lang] && b[o] && b[o] !== b[lang] ? b[o] : ''),
+    date: (ms, withTime) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(ms),
   }
+
+  const openProject = (p: Project) => {
+    setProject(p)
+    setScreen(p.entities.length && p.activities.length ? 'claim' : 'setup')
+  }
+  const goHome = async () => {
+    if (latest.current) await saveProject(latest.current)
+    setProject(null)
+    setScreen('landing')
+  }
+  const update = (fn: (p: Project) => Project) => setProject((p) => (p ? prune({ ...fn(p), updatedAt: Date.now() }) : p))
 
   return (
     <I18n.Provider value={ctx}>
       <header className="topbar">
-        <button className="brand" onClick={() => setScreen('landing')}>
+        <button className="brand" onClick={goHome}>
           <span className="brand-mark" aria-hidden="true"><i /></span>
           {ctx.t('appName')}
         </button>
-        {screen !== 'landing' && (
+        {project && (
           <div className="crumb">
-            <button className="link-light" onClick={() => setScreen('landing')}>{ctx.t('home')}</button>
+            <button className="link-light" onClick={goHome}>{ctx.t('home')}</button>
             <span aria-hidden="true">/</span>
-            <span>{ctx.t('project')}</span>
-            <span className="pill-light">{ctx.t('session')}</span>
+            <span>{ctx.L(project.name) || ctx.t('untitled')}</span>
           </div>
         )}
         <div className="spacer" />
-        <span className="pill-light">{ctx.t('sample')}</span>
+        {project?.sample && <span className="pill-light">{ctx.t('sample')}</span>}
         <div className="lang" role="group" aria-label="Language">
           <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
           <button className={lang === 'ar' ? 'on' : ''} onClick={() => setLang('ar')}>عربي</button>
         </div>
       </header>
 
-      {screen !== 'landing' && (
+      {project && (
         <nav className="stepper" aria-label="Session stages">
           {steps.map((s, i) => (
             <button key={s} className={`step ${screen === s ? 'on' : ''}`} onClick={() => setScreen(s)} aria-current={screen === s ? 'step' : undefined}>
@@ -63,15 +100,37 @@ export default function App() {
               {ctx.t(`step_${s}` as Key)}
             </button>
           ))}
+          <div className="spacer" />
+          <span className={`save-state ${saved ? 'ok' : ''}`} role="status">{ctx.t(saved ? 'saved' : 'saving')}</span>
+          <button className="btn btn-quiet" onClick={() => downloadProject(project)}>{ctx.t('saveFile')}</button>
         </nav>
       )}
 
       <main>
-        {screen === 'landing' && <Landing open={() => setScreen('claim')} />}
-        {screen === 'claim' && <Claim claims={claims} setClaims={setClaims} next={() => setScreen('reveal')} />}
-        {screen === 'reveal' && <Reveal claims={claims} next={() => setScreen('raci')} />}
-        {screen === 'raci' && <Raci claims={claims} />}
+        {!project || screen === 'landing' ? (
+          <Landing open={openProject} />
+        ) : (
+          <ProjectCtx.Provider value={{ project, update }}>
+            {screen === 'setup' && <Setup next={() => setScreen('claim')} />}
+            {screen === 'claim' && <Claim next={() => setScreen('reveal')} toSetup={() => setScreen('setup')} />}
+            {screen === 'reveal' && <Reveal next={() => setScreen('raci')} toSetup={() => setScreen('setup')} />}
+            {screen === 'raci' && <Raci toSetup={() => setScreen('setup')} />}
+          </ProjectCtx.Provider>
+        )}
       </main>
     </I18n.Provider>
+  )
+}
+
+/** Shown on workshop screens when the project has no entities or no activities yet. */
+export function NeedsSetup({ toSetup }: { toSetup: () => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="page">
+      <div className="blank">
+        <p>{t('setupIncomplete')}</p>
+        <button className="btn btn-primary" onClick={toSetup}>{t('goSetup')}</button>
+      </div>
+    </div>
   )
 }

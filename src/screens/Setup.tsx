@@ -1,0 +1,223 @@
+import { useMemo, useState } from 'react'
+import { useI18n, useProject } from '../App'
+import { bi, palette, uid, type Activity, type Bi, type Entity, type Line, type Phase, type Project, type Unit } from '../types'
+import type { Key } from '../i18n'
+
+type Tab = 'details' | 'structure' | 'phases' | 'activities'
+const tabs: Tab[] = ['details', 'structure', 'phases', 'activities']
+
+/** A pair of inputs for the English and Arabic versions of one name. */
+function BiInput({ label, value, onChange, hint }: { label: string; value: Bi; onChange: (v: Bi) => void; hint?: string }) {
+  const { t, lang } = useI18n()
+  const input = (k: 'en' | 'ar') => (
+    <input key={k} dir={k === 'ar' ? 'rtl' : 'ltr'} lang={k} value={value[k]} placeholder={t(k === 'ar' ? 'arabic' : 'english')} aria-label={`${label}, ${k === 'ar' ? 'Arabic' : 'English'}`} onChange={(e) => onChange({ ...value, [k]: e.target.value })} />
+  )
+  // The interface language comes first.
+  return (
+    <div className="bi" role="group" aria-label={label}>
+      <span className="bi-label">{label}{hint && <small> {hint}</small>}</span>
+      {lang === 'ar' ? [input('ar'), input('en')] : [input('en'), input('ar')]}
+    </div>
+  )
+}
+
+function Del({ onClick, label, disabled, title }: { onClick: () => void; label: string; disabled?: boolean; title?: string }) {
+  return <button className="icon-btn" onClick={onClick} aria-label={label} title={title ?? label} disabled={disabled}>×</button>
+}
+
+const hasArabic = (s: string) => /[؀-ۿ]/.test(s)
+const truthy = (s: string) => /^(y|yes|true|1|x|نعم|قرار)$/i.test(s.trim())
+
+/** Turns pasted Excel rows (tab separated) or CSV text into activities. New phase names create new phases. */
+function parseActivities(text: string, p: Project): { activities: Activity[]; phases: Phase[] } {
+  const phases = [...p.phases]
+  const out: Activity[] = []
+  const rows = text.split(/\r?\n/).map((l) => l.split(l.includes('\t') ? '\t' : ',').map((c) => c.trim().replace(/^"|"$/g, '')))
+  for (const [i, r] of rows.entries()) {
+    const [c1 = '', c2 = '', c3 = '', c4 = ''] = r
+    if (!c1 && !c2) continue
+    if (i === 0 && /^(english|activity|title|العنوان|النشاط)/i.test(c1)) continue
+    const title = bi()
+    for (const c of [c1, c2]) if (c) title[hasArabic(c) ? 'ar' : 'en'] ||= c
+    let phase = phases.find((x) => c3 && (x.name.en.toLowerCase() === c3.toLowerCase() || x.name.ar === c3))
+    if (!phase && c3) {
+      phase = { id: uid(), name: hasArabic(c3) ? bi('', c3) : bi(c3, '') }
+      phases.push(phase)
+    }
+    if (!phase) {
+      if (!phases.length) phases.push({ id: uid(), name: bi('Phase 1', 'المرحلة الأولى') })
+      phase = phases[0]
+    }
+    out.push({ id: uid(), phase: phase.id, title, decision: truthy(c4) })
+  }
+  return { activities: out, phases }
+}
+
+export default function Setup({ next }: { next: () => void }) {
+  const { t, L } = useI18n()
+  const { project: p, update } = useProject()
+  const [tab, setTab] = useState<Tab>('details')
+  const [paste, setPaste] = useState('')
+  const parsed = useMemo(() => parseActivities(paste, p), [paste, p])
+  const ready = p.entities.length > 0 && p.activities.length > 0
+
+  const setEntity = (id: string, patch: Partial<Entity>) => update((x) => ({ ...x, entities: x.entities.map((e) => (e.id === id ? { ...e, ...patch } : e)) }))
+  const setUnits = (id: string, fn: (u: Unit[]) => Unit[]) => update((x) => ({ ...x, entities: x.entities.map((e) => (e.id === id ? { ...e, units: fn(e.units) } : e)) }))
+  const setLine = (id: string, patch: Partial<Line>) => update((x) => ({ ...x, lines: x.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) }))
+  const setPhases = (fn: (ph: Phase[]) => Phase[]) => update((x) => ({ ...x, phases: fn(x.phases) }))
+  const setActivity = (id: string, patch: Partial<Activity>) => update((x) => ({ ...x, activities: x.activities.map((a) => (a.id === id ? { ...a, ...patch } : a)) }))
+
+  // Every entity, unit and role, labelled with its path, for the line editor.
+  const nodes = p.entities.flatMap((e) => [
+    { id: e.id, label: L(e.name) || t('entityName') },
+    ...e.units.flatMap((u) => [
+      { id: u.id, label: `${L(e.short) || L(e.name)} › ${L(u.name) || t('unitName')}` },
+      ...u.roles.map((r) => ({ id: r.id, label: `${L(e.short) || L(e.name)} › ${L(u.name)} › ${L(r.name) || t('roleName')}` })),
+    ]),
+  ])
+
+  const count: Record<Tab, number | null> = { details: null, structure: p.entities.length, phases: p.phases.length, activities: p.activities.length }
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <h1>{t('setupTitle')}</h1>
+          <p className="muted">{t('setupHelp')}</p>
+        </div>
+        <button className="btn btn-primary" onClick={next} disabled={!ready} title={ready ? undefined : t('setupIncomplete')}>{t('toClaim')}</button>
+      </div>
+
+      <div className="tabs" role="tablist">
+        {tabs.map((x) => (
+          <button key={x} role="tab" aria-selected={tab === x} className={`tab ${tab === x ? 'on' : ''}`} onClick={() => setTab(x)}>
+            {t(`tab_${x}` as Key)}
+            {count[x] !== null && <span className="count">{count[x]}</span>}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'details' && (
+        <section className="panel">
+          <BiInput label={t('projectName')} value={p.name} onChange={(name) => update((x) => ({ ...x, name }))} />
+          <BiInput label={t('client')} value={p.client} onChange={(client) => update((x) => ({ ...x, client }))} />
+        </section>
+      )}
+
+      {tab === 'structure' && (
+        <>
+          <section className="panel">
+            <h2>{t('entities')}</h2>
+            <p className="muted">{t('entitiesHelp')}</p>
+            {p.entities.length === 0 && <p className="empty">{t('noEntities')}</p>}
+            {p.entities.map((e) => (
+              <div key={e.id} className="entity-card" style={{ ['--c' as string]: e.color }}>
+                <div className="entity-head">
+                  <button className="swatch" aria-label="Colour" title="Colour" onClick={() => setEntity(e.id, { color: palette[(palette.indexOf(e.color) + 1) % palette.length] })} />
+                  <div className="grow">
+                    <BiInput label={t('entityName')} value={e.name} onChange={(name) => setEntity(e.id, { name })} />
+                    <BiInput label={t('shortName')} hint={`(${t('shortHelp')})`} value={e.short} onChange={(short) => setEntity(e.id, { short })} />
+                  </div>
+                  <Del label={`${t('delete')}: ${L(e.name)}`} onClick={() => update((x) => ({ ...x, entities: x.entities.filter((y) => y.id !== e.id) }))} />
+                </div>
+                <div className="units">
+                  {e.units.map((u) => (
+                    <div key={u.id} className="unit">
+                      <div className="row">
+                        <div className="grow"><BiInput label={t('unitName')} value={u.name} onChange={(name) => setUnits(e.id, (us) => us.map((y) => (y.id === u.id ? { ...y, name } : y)))} /></div>
+                        <Del label={`${t('delete')}: ${L(u.name)}`} onClick={() => setUnits(e.id, (us) => us.filter((y) => y.id !== u.id))} />
+                      </div>
+                      {u.roles.map((r) => (
+                        <div key={r.id} className="row role">
+                          <div className="grow"><BiInput label={t('roleName')} value={r.name} onChange={(name) => setUnits(e.id, (us) => us.map((y) => (y.id === u.id ? { ...y, roles: y.roles.map((z) => (z.id === r.id ? { ...z, name } : z)) } : y)))} /></div>
+                          <Del label={`${t('delete')}: ${L(r.name)}`} onClick={() => setUnits(e.id, (us) => us.map((y) => (y.id === u.id ? { ...y, roles: y.roles.filter((z) => z.id !== r.id) } : y)))} />
+                        </div>
+                      ))}
+                      <button className="btn btn-quiet" onClick={() => setUnits(e.id, (us) => us.map((y) => (y.id === u.id ? { ...y, roles: [...y.roles, { id: uid(), name: bi() }] } : y)))}>+ {t('addRole')}</button>
+                    </div>
+                  ))}
+                  <button className="btn btn-quiet" onClick={() => setUnits(e.id, (us) => [...us, { id: uid(), name: bi(), roles: [] }])}>+ {t('addUnit')}</button>
+                </div>
+              </div>
+            ))}
+            <button className="btn btn-primary" onClick={() => update((x) => ({ ...x, entities: [...x.entities, { id: uid(), name: bi(), short: bi(), color: palette[x.entities.length % palette.length], units: [] }] }))}>+ {t('addEntity')}</button>
+          </section>
+
+          <section className="panel">
+            <h2>{t('lines')}</h2>
+            <p className="muted">{t('linesHelp')}</p>
+            {p.lines.map((l) => (
+              <div key={l.id} className="row line-row">
+                <select aria-label="From" value={l.from} onChange={(e) => setLine(l.id, { from: e.target.value })}>{nodes.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}</select>
+                <select aria-label="Type" value={l.type} onChange={(e) => setLine(l.id, { type: e.target.value as Line['type'] })}>
+                  <option value="reporting">{t('line_reporting')}</option>
+                  <option value="governance">{t('line_governance')}</option>
+                </select>
+                <select aria-label="To" value={l.to} onChange={(e) => setLine(l.id, { to: e.target.value })}>{nodes.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}</select>
+                <Del label={t('delete')} onClick={() => update((x) => ({ ...x, lines: x.lines.filter((y) => y.id !== l.id) }))} />
+              </div>
+            ))}
+            {nodes.length < 2 ? <p className="empty">{t('needTwoNodes')}</p> : (
+              <button className="btn btn-quiet" onClick={() => update((x) => ({ ...x, lines: [...x.lines, { id: uid(), from: nodes[0].id, to: nodes[1].id, type: 'reporting' }] }))}>+ {t('addLine')}</button>
+            )}
+          </section>
+        </>
+      )}
+
+      {tab === 'phases' && (
+        <section className="panel">
+          <p className="muted">{t('phasesHelp')}</p>
+          {p.phases.map((ph, i) => {
+            const used = p.activities.some((a) => a.phase === ph.id)
+            const move = (d: number) => setPhases((list) => { const c = [...list]; [c[i], c[i + d]] = [c[i + d], c[i]]; return c })
+            return (
+              <div key={ph.id} className="row">
+                <span className="step-n">{i + 1}</span>
+                <div className="grow"><BiInput label={t('phaseName')} value={ph.name} onChange={(name) => setPhases((list) => list.map((y) => (y.id === ph.id ? { ...y, name } : y)))} /></div>
+                <button className="icon-btn" disabled={i === 0} onClick={() => move(-1)} aria-label={t('moveUp')} title={t('moveUp')}>↑</button>
+                <button className="icon-btn" disabled={i === p.phases.length - 1} onClick={() => move(1)} aria-label={t('moveDown')} title={t('moveDown')}>↓</button>
+                <Del label={`${t('delete')}: ${L(ph.name)}`} disabled={used} title={used ? t('phaseInUse') : undefined} onClick={() => setPhases((list) => list.filter((y) => y.id !== ph.id))} />
+              </div>
+            )
+          })}
+          <button className="btn btn-quiet" onClick={() => setPhases((list) => [...list, { id: uid(), name: bi() }])}>+ {t('addPhase')}</button>
+        </section>
+      )}
+
+      {tab === 'activities' && (
+        <>
+          <section className="panel">
+            <p className="muted">{t('activitiesHelp')}</p>
+            {p.activities.length === 0 && <p className="empty">{t('noActivities')}</p>}
+            {p.activities.map((a) => (
+              <div key={a.id} className="row act-row">
+                <select aria-label={t('phase')} value={a.phase} onChange={(e) => setActivity(a.id, { phase: e.target.value })}>
+                  {p.phases.map((ph) => <option key={ph.id} value={ph.id}>{L(ph.name) || t('phaseName')}</option>)}
+                </select>
+                <div className="grow"><BiInput label={t('activity')} value={a.title} onChange={(title) => setActivity(a.id, { title })} /></div>
+                <label className="check"><input type="checkbox" checked={a.decision} onChange={(e) => setActivity(a.id, { decision: e.target.checked })} />{t('decision')}</label>
+                <Del label={`${t('delete')}: ${L(a.title)}`} onClick={() => update((x) => ({ ...x, activities: x.activities.filter((y) => y.id !== a.id) }))} />
+              </div>
+            ))}
+            <button className="btn btn-primary" disabled={!p.phases.length} onClick={() => update((x) => ({ ...x, activities: [...x.activities, { id: uid(), phase: x.phases[0].id, title: bi(), decision: false }] }))}>+ {t('addActivity')}</button>
+          </section>
+
+          <section className="panel">
+            <h2>{t('paste')}</h2>
+            <p className="muted">{t('pasteHelp')}</p>
+            <textarea rows={6} dir="auto" value={paste} placeholder={t('pastePlaceholder')} aria-label={t('paste')} onChange={(e) => setPaste(e.target.value)} />
+            <div className="row">
+              <button className="btn btn-primary" disabled={!parsed.activities.length} onClick={() => { update((x) => ({ ...x, phases: parsed.phases, activities: [...x.activities, ...parsed.activities] })); setPaste('') }}>
+                {parsed.activities.length ? t('importN').replace('{n}', String(parsed.activities.length)) : t('nothingToImport')}
+              </button>
+              <label className="btn btn-quiet file-btn">
+                {t('chooseFile')}
+                <input type="file" accept=".csv,.tsv,.txt,text/csv" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setPaste(await f.text()); e.target.value = '' }} />
+              </label>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  )
+}
