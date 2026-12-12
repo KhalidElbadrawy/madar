@@ -75,7 +75,7 @@ export default function App() {
 
   const openProject = (p: Project) => {
     setProject(p)
-    setScreen(p.entities.length && p.activities.length ? 'claim' : 'setup')
+    setScreen(p.guest || (p.entities.length && p.activities.length) ? 'claim' : 'setup')
   }
   const goHome = async () => {
     if (latest.current) await saveProject(latest.current)
@@ -100,6 +100,7 @@ export default function App() {
         )}
         <div className="spacer" />
         {project?.sample && <span className="pill-light">{ctx.t('sample')}</span>}
+        {project?.guest && <span className="pill-light">{ctx.t('guestBadge')}</span>}
         {project && (
           <button className="theme-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={ctx.t(theme === 'dark' ? 'themeLight' : 'themeDark')} title={ctx.t(theme === 'dark' ? 'themeLight' : 'themeDark')}>
             {theme === 'dark'
@@ -113,7 +114,7 @@ export default function App() {
         </div>
       </header>
 
-      {project && (
+      {project && !project.guest && (
         <nav className="stepper" aria-label="Session stages">
           {steps.map((s, i) => (
             <button key={s} className={`step ${screen === s ? 'on' : ''}`} onClick={() => setScreen(s)} aria-current={screen === s ? 'step' : undefined}>
@@ -133,12 +134,12 @@ export default function App() {
           <Landing open={openProject} />
         ) : (
           <ProjectCtx.Provider value={{ project, update }}>
-            {screen === 'setup' && <Setup next={() => setScreen('claim')} />}
-            {screen === 'claim' && <Claim next={() => setScreen('reveal')} toSetup={() => setScreen('setup')} />}
-            {screen === 'reveal' && <Reveal next={() => setScreen('resolve')} toSetup={() => setScreen('setup')} />}
-            {screen === 'resolve' && <Resolve next={() => setScreen('raci')} toSetup={() => setScreen('setup')} />}
-            {screen === 'raci' && <Raci toSetup={() => setScreen('setup')} />}
-            {screen === 'model' && <Model toSetup={() => setScreen('setup')} />}
+            {screen === 'setup' && !project.guest && <Setup next={() => setScreen('claim')} />}
+            {(screen === 'claim' || project.guest) && <Claim next={() => setScreen('reveal')} toSetup={() => setScreen('setup')} />}
+            {screen === 'reveal' && !project.guest && <Reveal next={() => setScreen('resolve')} toSetup={() => setScreen('setup')} />}
+            {screen === 'resolve' && !project.guest && <Resolve next={() => setScreen('raci')} toSetup={() => setScreen('setup')} />}
+            {screen === 'raci' && !project.guest && <Raci toSetup={() => setScreen('setup')} />}
+            {screen === 'model' && !project.guest && <Model toSetup={() => setScreen('setup')} />}
           </ProjectCtx.Provider>
         )}
       </main>

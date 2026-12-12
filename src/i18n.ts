@@ -1,6 +1,7 @@
 import type { Lang } from './types'
 import { omAr, omEn } from './i18n.om'
 import { landAr, landEn } from './i18n.landing'
+import { shareAr, shareEn } from './i18n.share'
 
 const en = {
   appName: 'Madar',
@@ -230,6 +231,7 @@ const en = {
   rowsFlagged: 'rows need attention',
   ...omEn,
   ...landEn,
+  ...shareEn,
 }
 
 const ar: typeof en = {
@@ -452,6 +454,7 @@ const ar: typeof en = {
   rowsFlagged: 'صفوف تحتاج إلى مراجعة',
   ...omAr,
   ...landAr,
+  ...shareAr,
 }
 
 export type Key = keyof typeof en

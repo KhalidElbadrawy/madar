@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { sampleAnswers } from '../sample'
 import type { Activity, Claim as ClaimT } from '../types'
 import type { Key } from '../i18n'
+import { downloadAnswers, downloadInvite, mergeAnswers } from '../share'
 
 const lanes: ClaimT[] = ['A', 'R', 'N']
 
@@ -58,6 +59,7 @@ function Lane({ id, items }: { id: ClaimT; items: Activity[] }) {
 
 function Deck({ items, total, filter, onQuick }: { items: Activity[]; total: number; filter: React.ReactNode; onQuick: (id: string, l: ClaimT) => void }) {
   const { t } = useI18n()
+  const { project } = useProject()
   const { setNodeRef, isOver } = useDroppable({ id: 'deck' })
   return (
     <section ref={setNodeRef} className={`deck ${isOver ? 'over' : ''}`}>
@@ -67,7 +69,7 @@ function Deck({ items, total, filter, onQuick }: { items: Activity[]; total: num
       </header>
       <div className="deck-body">
         {items.map((a) => <DragCard key={a.id} a={a} onQuick={(l) => onQuick(a.id, l)} />)}
-        {total === 0 && <div className="empty done">{t('deckEmpty')}</div>}
+        {total === 0 && <div className="empty done">{t(project.guest ? 'guestDeckEmpty' : 'deckEmpty')}</div>}
       </div>
     </section>
   )
@@ -80,6 +82,10 @@ export default function Claim({ next, toSetup }: { next: () => void; toSetup: ()
   const [entityId, setEntityId] = useState(firstOpen?.id ?? '')
   const [phase, setPhase] = useState('all')
   const [dragId, setDragId] = useState<string | null>(null)
+  const [collect, setCollect] = useState(false)
+  const [msgs, setMsgs] = useState<{ ok: boolean; text: string }[]>([])
+  const [savedFile, setSavedFile] = useState('')
+  const filesRef = useRef<HTMLInputElement>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
 
   const entity = p.entities.find((e) => e.id === entityId) ?? p.entities[0]
@@ -103,19 +109,53 @@ export default function Claim({ next, toSetup }: { next: () => void; toSetup: ()
   const unplaced = p.activities.filter((a) => !mine[a.id])
   const dragged = p.activities.find((a) => a.id === dragId)
   const sample = p.sample ? sampleAnswers(p, entity.id) : null
+  const guest = !!p.guest
+
+  const importFiles = async (files: FileList | null) => {
+    if (!files?.length) return
+    const texts = await Promise.all([...files].map(async (f) => ({ name: f.name, text: await f.text() })))
+    const out: { ok: boolean; text: string }[] = []
+    update((x) => {
+      let cur = x
+      out.length = 0
+      for (const f of texts) {
+        const { project, result } = mergeAnswers(cur, f.text)
+        cur = project
+        if (result.ok) {
+          const e = cur.entities.find((y) => y.id === result.entityId)!
+          out.push({ ok: true, text: t('mergedOk').replace('{e}', L(e.name)).replace('{n}', String(result.count)).replace('{t}', String(cur.activities.length)) })
+        } else out.push({ ok: false, text: t(`merge_${result.reason}` as Key).replace('{f}', f.name) })
+      }
+      return cur
+    })
+    setMsgs(out)
+    if (filesRef.current) filesRef.current.value = ''
+  }
+  const saveAnswers = () => {
+    downloadAnswers(p)
+    setSavedFile(`${L(p.name) || t('untitled')} - ${L(entity.short) || L(entity.name)}`)
+  }
 
   return (
     <div className="page wide">
       <div className="page-head">
         <div>
-          <h1>{t('claimTitle')}</h1>
-          <p className="muted">{t('claimHelp')}</p>
+          <h1>{t(guest ? 'guestTitle' : 'claimTitle')}</h1>
+          <p className="muted">{guest ? t('guestHelp').replace('{e}', L(entity.name)) : t('claimHelp')}</p>
         </div>
-        <button className="btn btn-primary" onClick={next}>{t('toReveal')}</button>
+        {guest ? (
+          <div className="guest-save">
+            {unplaced.length > 0 && <span className="muted small">{t('guestLeft').replace('{n}', String(unplaced.length))}</span>}
+            <button className="btn btn-primary" onClick={saveAnswers}>{t('guestSave')}</button>
+          </div>
+        ) : (
+          <button className="btn btn-primary" onClick={next}>{t('toReveal')}</button>
+        )}
       </div>
+      {guest && savedFile && <p className="guest-done" role="status">{t('guestSaved').replace('{f}', savedFile)}</p>}
 
       <div className="entity-bar">
-        <span className="muted small">{t('claimingFor')}</span>
+        {!guest && <span className="muted small">{t('claimingFor')}</span>}
         {p.entities.map((e) => {
           const n = Object.keys(p.claims[e.id] ?? {}).length
           return (
@@ -129,7 +169,45 @@ export default function Claim({ next, toSetup }: { next: () => void; toSetup: ()
         <div className="spacer" />
         {sample && <button className="btn btn-quiet" onClick={() => setMine(sample)}>{t('loadSample')}</button>}
         <button className="btn btn-quiet" onClick={() => setMine({})}>{t('clear')}</button>
+        {!guest && (
+          <button className={`btn btn-quiet ${collect ? 'on' : ''}`} aria-expanded={collect} onClick={() => setCollect(!collect)}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="4" width="13" height="10" rx="1.5" /><path d="M6 18h5M8.5 14v4" /><rect x="17" y="8" width="5" height="11" rx="1.2" /></svg>
+            {t('collect')}
+          </button>
+        )}
       </div>
+
+      {collect && !guest && (
+        <section className="collect">
+          <div className="collect-text">
+            <h3>{t('collectTitle')}</h3>
+            <p className="muted">{t('collectHelp')}</p>
+            <ol>
+              <li>{t('collect1')}</li>
+              <li>{t('collect2')}</li>
+              <li>{t('collect3')}</li>
+            </ol>
+          </div>
+          <div className="collect-act">
+            <div className="invites">
+              {p.entities.map((e) => (
+                <button key={e.id} className="invite" style={{ ['--c' as string]: e.color }} onClick={() => downloadInvite(p, e.id)}>
+                  <i className="dot" />
+                  <span><small>{t('inviteFor')}</small>{L(e.short) || L(e.name)}</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
+                </button>
+              ))}
+            </div>
+            <button className="btn btn-primary" onClick={() => filesRef.current?.click()}>{t('importAnswers')}</button>
+            <input ref={filesRef} type="file" accept=".json,application/json" multiple hidden onChange={(e) => importFiles(e.target.files)} />
+            {msgs.length > 0 && (
+              <ul className="merge-msgs" role="status">
+                {msgs.map((m, i) => <li key={i} className={m.ok ? 'ok' : 'bad'}>{m.text}</li>)}
+              </ul>
+            )}
+          </div>
+        </section>
+      )}
 
       <DndContext
         sensors={sensors}

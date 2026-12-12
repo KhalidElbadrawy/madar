@@ -7,6 +7,7 @@ import { makeSample } from '../sample'
 import { deleteProject, isPersistent, listProjects, parseProjectFile, saveProject } from '../store'
 import { bi, blankProject, progressOf, stageOf, type Project } from '../types'
 import type { Key } from '../i18n'
+import { fileKind, parseInvite } from '../share'
 
 const floaters = [
   { role: 'A', title: bi('Approve programme charter', 'اعتماد ميثاق البرنامج'), who: bi('Ministry', 'الوزارة') },
@@ -88,7 +89,10 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
     if (!f) return
     setError('')
     try {
-      await create(parseProjectFile(await f.text()))
+      const text = await f.text()
+      const kind = fileKind(text)
+      if (kind === 'claims') setError(t('claimsOnLanding'))
+      else await create(kind === 'invite' ? parseInvite(text) : parseProjectFile(text))
     } catch {
       setError(t('badFile'))
     }
@@ -143,7 +147,7 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
             return (
               <article key={p.id} className="project">
                 <button className="project-main" onClick={() => open(p)}>
-                  <span className={`stage stage-${stage}`}>{t(`stage_${stage}` as Key)}</span>
+                  <span className={`stage stage-${p.guest ? 'guest' : stage}`}>{p.guest ? t('guestBadge') : t(`stage_${stage}` as Key)}</span>
                   <b>{L(p.name) || t('untitled')}</b>
                   <span className="muted">{L(p.client) || ' '}</span>
                   <span className="bar"><i style={{ inlineSize: `${progressOf(p)}%` }} /></span>

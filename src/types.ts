@@ -22,6 +22,8 @@ export type Project = {
   name: Bi
   client: Bi
   sample?: boolean
+  /** Set on a participant copy opened from an invitation. It holds the facilitator's project id. */
+  guest?: { projectId: string }
   createdAt: number
   updatedAt: number
   entities: Entity[]
