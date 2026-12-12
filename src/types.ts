@@ -11,6 +11,11 @@ export type Entity = { id: string; name: Bi; short: Bi; color: string; units: Un
 export type Line = { id: string; from: string; to: string; type: 'reporting' | 'governance' }
 export type Phase = { id: string; name: Bi }
 export type Activity = { id: string; phase: string; title: Bi; decision: boolean }
+export type Cadence = 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'adhoc'
+/** A governance forum: a committee, board or council where decisions are taken. */
+export type Forum = { id: string; name: Bi; purpose: Bi; cadence: Cadence; chair: string; members: string[]; escalatesTo: string }
+/** One step of the general escalation path. The owner is an entity or a forum. */
+export type EscLevel = { id: string; name: Bi; owner: string; days: number }
 
 export type Project = {
   id: string
@@ -39,6 +44,12 @@ export type Project = {
   revealedAt?: number
   /** signoff[entityId]: the entity's confirmation of its own slice of the RACI. */
   signoff: Record<string, Signoff>
+  forums: Forum[]
+  /** placement[activityId]: the forum that takes the decision, or 'own' when the Accountable entity decides alone. */
+  placement: Record<string, string>
+  escalation: EscLevel[]
+  /** holders[activityId]: the unit or role inside the Accountable entity that holds the decision. */
+  holders: Record<string, string>
 }
 
 export type Signoff = {
@@ -181,9 +192,19 @@ export function prune(p: Project): Project {
     }
     return out
   }
+  const forumIds = new Set((p.forums ?? []).map((f) => f.id))
   return {
     ...p,
     activities,
+    forums: (p.forums ?? []).map((f) => ({
+      ...f,
+      chair: entIds.has(f.chair) ? f.chair : '',
+      members: f.members.filter((m) => entIds.has(m)),
+      escalatesTo: forumIds.has(f.escalatesTo) && f.escalatesTo !== f.id ? f.escalatesTo : '',
+    })),
+    placement: Object.fromEntries(Object.entries(p.placement ?? {}).filter(([k, v]) => actIds.has(k) && (v === 'own' || forumIds.has(v)))),
+    escalation: (p.escalation ?? []).map((l) => ({ ...l, owner: entIds.has(l.owner) || forumIds.has(l.owner) ? l.owner : '' })),
+    holders: Object.fromEntries(Object.entries(p.holders ?? {}).filter(([k, v]) => actIds.has(k) && nodes.has(v))),
     lines: p.lines.filter((l) => nodes.has(l.from) && nodes.has(l.to)),
     claims: filterMap(p.claims, entIds, actIds),
     claimMeta: filterMap(p.claimMeta, entIds, actIds),
@@ -218,5 +239,9 @@ export function blankProject(): Project {
     done: {},
     order: [],
     signoff: {},
+    forums: [],
+    placement: {},
+    escalation: [],
+    holders: {},
   }
 }

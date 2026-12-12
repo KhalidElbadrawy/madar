@@ -68,9 +68,9 @@ export function makeSample(): Project {
       act('a1', 'plan', 'Approve programme charter', 'اعتماد ميثاق البرنامج', true),
       act('a2', 'plan', 'Define service priorities', 'تحديد أولويات الخدمات'),
       act('a3', 'plan', 'Approve annual budget', 'اعتماد الميزانية السنوية', true),
-      act('a4', 'plan', 'Set data sharing standards', 'وضع معايير مشاركة البيانات'),
+      act('a4', 'plan', 'Set data sharing standards', 'وضع معايير مشاركة البيانات', true),
       act('a5', 'plan', 'Maintain the integrated plan', 'إدارة الخطة المتكاملة'),
-      act('a6', 'deliver', 'Procure technology vendors', 'التعاقد مع موردي التقنية'),
+      act('a6', 'deliver', 'Procure technology vendors', 'التعاقد مع موردي التقنية', true),
       act('a7', 'deliver', 'Approve solution designs', 'اعتماد تصاميم الحلول', true),
       act('a8', 'deliver', 'Manage delivery risks', 'إدارة مخاطر التنفيذ'),
       act('a9', 'deliver', 'Classify and protect data', 'تصنيف البيانات وحمايتها'),
@@ -87,6 +87,28 @@ export function makeSample(): Project {
     done: {},
     order: [],
     signoff: {},
+    forums: [
+      {
+        id: 'sc', name: bi('Steering Committee', 'اللجنة التوجيهية'), cadence: 'monthly', chair: 'mda', members: ['mda', 'pmo', 'nda', 'fin'], escalatesTo: '',
+        purpose: bi('Sets direction. Approves the charter, the budget and major changes.', 'تحدد التوجه وتعتمد الميثاق والميزانية والتغييرات الرئيسية.'),
+      },
+      {
+        id: 'pb', name: bi('Programme Board', 'مجلس البرنامج'), cadence: 'biweekly', chair: 'pmo', members: ['pmo', 'fin', 'ssc'], escalatesTo: 'sc',
+        purpose: bi('Tracks delivery, approves designs and settles issues between entities.', 'يتابع التنفيذ ويعتمد التصاميم ويحسم المسائل بين الجهات.'),
+      },
+      {
+        id: 'dg', name: bi('Data Governance Council', 'مجلس حوكمة البيانات'), cadence: 'monthly', chair: 'nda', members: ['nda', 'ssc'], escalatesTo: 'sc',
+        purpose: bi('Sets data standards and reviews data incidents.', 'يضع معايير البيانات ويراجع حوادثها.'),
+      },
+    ],
+    // Two decisions are left for the room to place.
+    placement: { a1: 'sc', a3: 'sc', a4: 'dg' },
+    escalation: [
+      { id: 'e1', name: bi('Working level', 'المستوى التشغيلي'), owner: 'pmo', days: 5 },
+      { id: 'e2', name: bi('Programme level', 'مستوى البرنامج'), owner: 'pb', days: 10 },
+      { id: 'e3', name: bi('Executive level', 'المستوى التنفيذي'), owner: 'sc', days: 20 },
+    ],
+    holders: { a1: 'mda-r1' },
   }
   // Four entities have finished. Shared Services still has its cards to place.
   for (const e of p.entities) {

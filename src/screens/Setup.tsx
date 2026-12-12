@@ -7,7 +7,7 @@ type Tab = 'details' | 'structure' | 'phases' | 'activities'
 const tabs: Tab[] = ['details', 'structure', 'phases', 'activities']
 
 /** A pair of inputs for the English and Arabic versions of one name. */
-function BiInput({ label, value, onChange, hint }: { label: string; value: Bi; onChange: (v: Bi) => void; hint?: string }) {
+export function BiInput({ label, value, onChange, hint }: { label: string; value: Bi; onChange: (v: Bi) => void; hint?: string }) {
   const { t, lang } = useI18n()
   const input = (k: 'en' | 'ar') => (
     <input key={k} dir={k === 'ar' ? 'rtl' : 'ltr'} lang={k} value={value[k]} placeholder={t(k === 'ar' ? 'arabic' : 'english')} aria-label={`${label}, ${k === 'ar' ? 'Arabic' : 'English'}`} onChange={(e) => onChange({ ...value, [k]: e.target.value })} />
