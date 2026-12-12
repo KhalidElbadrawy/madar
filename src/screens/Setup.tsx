@@ -29,6 +29,22 @@ function Del({ onClick, label, disabled, title }: { onClick: () => void; label: 
 const hasArabic = (s: string) => /[؀-ۿ]/.test(s)
 const truthy = (s: string) => /^(y|yes|true|1|x|نعم|قرار)$/i.test(s.trim())
 
+/** Reads an activity list from a text file or from the first sheet of an Excel workbook, as tab separated rows. */
+async function readSheet(f: File): Promise<string> {
+  if (!/\.xlsx$/i.test(f.name)) return f.text()
+  const ExcelJS = (await import('exceljs/dist/exceljs.min.js')).default
+  const wb = new ExcelJS.Workbook()
+  await wb.xlsx.load(await f.arrayBuffer())
+  const ws = wb.worksheets[0]
+  const rows: string[] = []
+  ws?.eachRow((row) => {
+    const cells: string[] = []
+    for (let i = 1; i <= 4; i++) cells.push(String(row.getCell(i).text ?? '').replace(/[\t\r\n]+/g, ' ').trim())
+    rows.push(cells.join('\t'))
+  })
+  return rows.join('\n')
+}
+
 /** Turns pasted Excel rows (tab separated) or CSV text into activities. New phase names create new phases. */
 function parseActivities(text: string, p: Project): { activities: Activity[]; phases: Phase[] } {
   const phases = [...p.phases]
@@ -214,7 +230,7 @@ export default function Setup({ next }: { next: () => void }) {
               </button>
               <label className="btn btn-quiet file-btn">
                 {t('chooseFile')}
-                <input type="file" accept=".csv,.tsv,.txt,text/csv" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setPaste(await f.text()); e.target.value = '' }} />
+                <input type="file" accept=".xlsx,.csv,.tsv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPaste(await readSheet(f).catch(() => '')) }} />
               </label>
             </div>
           </section>

@@ -1,5 +1,6 @@
 import type { Lang, Project } from '../types'
 import { buildReport, colors, download, roleStyle } from './report'
+import { buildModel } from './om'
 
 const argb = (hex: string) => `FF${hex}`
 
@@ -89,6 +90,36 @@ export async function exportExcel(p: Project, lang: Lang) {
   const so = sheet(r.t('tab_signoff'), [40, 30, 30, 22, 50])
   header(so, [r.t('x_entity'), r.t('x_status'), r.t('x_by'), r.t('when'), r.t('comment')])
   for (const s of r.signoff) body(so, [s.entity, s.status, s.by, s.when, s.comment])
+
+  // Operating model: added once forums, placements or an escalation path exist.
+  if (p.forums.length || p.escalation.length || Object.keys(p.placement).length) {
+    const m = buildModel(p, lang)
+    const dash = (x: string) => x || '-'
+    const dr = sheet(r.t('mt_rights'), [40, 22, 24, 28, 28, 24, 24, 34], 1)
+    header(dr, [r.t('decision'), r.t('m_decides'), r.t('m_heldBy'), r.t('m_where'), r.t('m_performs'), r.t('legend_C'), r.t('legend_I'), r.t('m_ifStuck')])
+    for (const d of m.decisions) {
+      const row = body(dr, [d.title, d.decides || r.t('m_noAccountable'), dash(d.heldBy), d.where || r.t('m_notPlaced'), dash(d.performs), dash(d.consulted), dash(d.informed), dash(d.stuck)])
+      row.getCell(1).font = { ...font, bold: true }
+      if (d.flag) for (const i of [2, 4]) {
+        const c = row.getCell(i)
+        if ((i === 2 && !d.decides) || (i === 4 && !d.where)) {
+          c.font = { ...font, bold: true, color: { argb: argb(colors.bad) } }
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(colors.badBg) } }
+        }
+      }
+    }
+    const fo = sheet(r.t('mt_forums'), [30, 44, 18, 20, 40, 50, 28], 1)
+    header(fo, [r.t('m_forumName'), r.t('m_purpose'), r.t('m_cadence'), r.t('m_chair'), r.t('m_members'), r.t('mt_decisions'), r.t('m_escalatesTo')])
+    for (const x of m.forums) body(fo, [x.name, x.purpose, x.cadence, dash(x.chair), dash(x.members), dash(x.decisions.join(m.sep)), dash(x.escalatesTo)]).getCell(1).font = { ...font, bold: true }
+    const es = sheet(r.t('mt_escalation'), [8, 34, 36, 26])
+    header(es, ['#', r.t('m_levelName'), r.t('m_owner'), r.t('m_days')])
+    m.escalation.forEach((x, i) => body(es, [x.n, x.name, dash(x.owner), p.escalation[i].days]))
+    if (m.checks.length) {
+      const mc = sheet(`${r.t('step_model')} - ${r.t('mt_checks')}`, [44, 80])
+      header(mc, [r.t('activity') + ' / ' + r.t('x_entity'), r.t('check')])
+      for (const c of m.checks) body(mc, [c.subject, c.text])
+    }
+  }
 
   const buf = await wb.xlsx.writeBuffer()
   download(buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${r.fileBase} - RACI.xlsx`)
