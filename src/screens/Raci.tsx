@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { Ink } from '../ui'
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { finalRoles, finalStatus, findings, signoffState, sliceOf, type Entity, type Role } from '../types'
 import type { Key } from '../i18n'
@@ -78,6 +79,7 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
           <button key={x} role="tab" aria-selected={tab === x} className={`tab ${tab === x ? 'on' : ''}`} onClick={() => setTab(x)}>
             {t(`tab_${x}` as Key)}
             {counts[x] !== null && <span className={`count ${x === 'checks' && found.length ? 'bad' : ''}`}>{counts[x]}</span>}
+            {tab === x && <Ink id="ink-raci" />}
           </button>
         ))}
       </div>

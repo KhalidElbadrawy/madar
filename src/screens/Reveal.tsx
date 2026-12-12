@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
+import { CountUp } from '../ui'
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { issues, statusOf, type Activity, type Status } from '../types'
 import type { Key } from '../i18n'
@@ -114,7 +115,7 @@ export default function Reveal({ next, toSetup }: { next: () => void; toSetup: (
       <div className="tiles">
         {tiles.map((s) => (
           <button key={s} className={`tile tile-${s} ${filter === s ? 'on' : ''}`} onClick={() => setFilter(filter === s ? 'all' : s)} aria-pressed={filter === s}>
-            <span className="tile-n">{count(s)}</span>
+            <span className="tile-n"><CountUp value={count(s)} /></span>
             <b>{t(`st_${s}` as Key)}</b>
             <span className="muted small">{t(`st_${s}_d` as Key)}</span>
           </button>

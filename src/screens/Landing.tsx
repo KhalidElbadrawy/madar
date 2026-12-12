@@ -6,15 +6,14 @@ import { bi, blankProject, progressOf, stageOf, type Project } from '../types'
 import type { Key } from '../i18n'
 
 const floaters = [
-  bi('Approve programme charter', 'اعتماد ميثاق البرنامج'),
-  bi('Procure technology vendors', 'التعاقد مع موردي التقنية'),
-  bi('Classify and protect data', 'تصنيف البيانات وحمايتها'),
-  bi('Monitor service performance', 'مراقبة أداء الخدمات'),
-  bi('Set data sharing standards', 'وضع معايير مشاركة البيانات'),
+  { role: 'A', title: bi('Approve programme charter', 'اعتماد ميثاق البرنامج'), who: bi('Ministry', 'الوزارة') },
+  { role: 'R', title: bi('Procure technology vendors', 'التعاقد مع موردي التقنية'), who: bi('Shared Services', 'الخدمات المشتركة') },
+  { role: 'C', title: bi('Classify and protect data', 'تصنيف البيانات وحمايتها'), who: bi('Data Authority', 'هيئة البيانات') },
 ]
 
 export default function Landing({ open }: { open: (p: Project) => void }) {
-  const { t, L, other, date } = useI18n()
+  const { t, L, date } = useI18n()
+  const words = t('heroTitle').split(' ')
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [persistent, setPersistent] = useState(true)
   const [error, setError] = useState('')
@@ -54,7 +53,12 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
     <>
       <section className="hero">
         <div className="hero-text">
-          <h1>{t('heroTitle')}</h1>
+          <span className="eyebrow"><i />Madar · مدار</span>
+          <h1>
+            {words.map((w, i) => (
+              <span key={i} className={`w ${i === words.length - 1 ? 'hl' : ''}`} style={{ ['--i' as string]: i }}>{w}{i < words.length - 1 ? '\u00A0' : ''}</span>
+            ))}
+          </h1>
           <p>{t('heroBody')}</p>
           <div className="hero-actions">
             <button className="btn btn-white" onClick={() => create(blankProject())}>{t('newProject')}</button>
@@ -63,12 +67,29 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
           </div>
           {error && <p className="hero-error" role="alert">{error}</p>}
+          <ol className="flow" aria-hidden="true">
+            {(['claim', 'reveal', 'resolve', 'raci', 'model'] as const).map((k, i) => (
+              <li key={k} style={{ ['--i' as string]: i }}><b>{i + 1}</b>{t(`step_${k}` as Key)}</li>
+            ))}
+          </ol>
         </div>
         <div className="hero-art" aria-hidden="true">
+          <div className="orbit-sys">
+            <span className="ring" style={{ ['--d' as string]: '190px', ['--t' as string]: '16s' }}><b style={{ ['--a' as string]: '40deg', ['--c' as string]: '#00B8F5' }} /></span>
+            <span className="ring rev" style={{ ['--d' as string]: '300px', ['--t' as string]: '26s' }}>
+              <b style={{ ['--a' as string]: '110deg', ['--c' as string]: '#FD349C' }} />
+              <b style={{ ['--a' as string]: '290deg', ['--c' as string]: '#ACEAFF' }} />
+            </span>
+            <span className="ring" style={{ ['--d' as string]: '410px', ['--t' as string]: '40s' }}>
+              <b style={{ ['--a' as string]: '200deg', ['--c' as string]: '#B497FF' }} />
+              <b style={{ ['--a' as string]: '330deg', ['--c' as string]: '#00B8F5' }} />
+            </span>
+            <span className="core">RACI</span>
+          </div>
           {floaters.map((f, i) => (
-            <div key={f.en} className={`float-card f${i}`}>
-              <b>{L(f)}</b>
-              <small>{other(f)}</small>
+            <div key={f.title.en} className={`float-card f${i}`}>
+              <i className={`rc rc-${f.role}`}>{f.role}</i>
+              <span><b>{L(f.title)}</b><small>{L(f.who)}</small></span>
             </div>
           ))}
         </div>

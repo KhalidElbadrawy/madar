@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Ink, CountUp } from '../ui'
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
 import { NeedsSetup, useI18n, useProject } from '../App'
 import { BiInput } from './Setup'
@@ -62,6 +63,7 @@ export default function Model({ toSetup }: { toSetup: () => void }) {
           <button key={x} role="tab" aria-selected={tab === x} className={`tab ${tab === x ? 'on' : ''}`} onClick={() => setTab(x)}>
             {t(`mt_${x}` as Key)}
             {counts[x] !== undefined && <span className={`count ${(x === 'checks' || x === 'decisions') && counts[x] ? 'bad' : ''}`}>{counts[x]}</span>}
+            {tab === x && <Ink id="ink-model" />}
           </button>
         ))}
       </div>
@@ -433,17 +435,18 @@ function InteractionsTab() {
           <div className="panel orbit">
             <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('mt_interactions')}>
               <circle cx={W / 2} cy={H / 2} r={R} className="orbit-ring" />
-              {pairs.map((x) => {
+              {pairs.map((x, i) => {
                 const a = at.get(x.a)!
                 const b = at.get(x.b)!
                 const on = !sel || x.a === sel || x.b === sel
-                return <line key={`${x.a}|${x.b}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={`link ${on ? 'on' : 'off'}`} strokeWidth={1.5 + (x.n / max) * 11} />
+                return <line key={`${x.a}|${x.b}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={`link ${on ? 'on' : 'off'}`} pathLength={1} style={{ ['--i' as string]: i }} strokeWidth={1.5 + (x.n / max) * 11} />
               })}
-              {p.entities.map((e) => {
+              {p.entities.map((e, i) => {
                 const q = at.get(e.id)!
                 return (
-                  <g key={e.id} className={`node ${sel && sel !== e.id ? 'dim' : ''}`} tabIndex={0} role="button" aria-pressed={sel === e.id} aria-label={L(e.name)}
+                  <g key={e.id} style={{ ['--i' as string]: i }} className={`node ${sel && sel !== e.id ? 'dim' : ''}`} tabIndex={0} role="button" aria-pressed={sel === e.id} aria-label={L(e.name)}
                     onClick={() => setSel(sel === e.id ? '' : e.id)} onKeyDown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && setSel(sel === e.id ? '' : e.id)}>
+                    {sel === e.id && <circle cx={q.x} cy={q.y} r={30} className="halo" stroke={e.color} />}
                     <circle cx={q.x} cy={q.y} r={sel === e.id ? 26 : 22} fill={e.color} />
                     <text x={q.lx} y={q.ly} textAnchor={q.anchor} dominantBaseline="middle">{L(e.short) || L(e.name)}</text>
                   </g>
@@ -563,10 +566,10 @@ function CanvasTab({ found }: { found: ModelFinding[] }) {
             <p>{[L(p.client), date(Date.now())].filter(Boolean).join(' · ')}</p>
           </div>
           <div className="cv-figs">
-            <span><b>{p.entities.length}</b>{t('m_entities')}</span>
-            <span><b>{decisions.length}</b>{t('mt_decisions')}</span>
-            <span><b>{p.forums.length}</b>{t('m_forums')}</span>
-            <span><b>{found.length}</b>{t('mc_open')}</span>
+            <span><b><CountUp value={p.entities.length} /></b>{t('m_entities')}</span>
+            <span><b><CountUp value={decisions.length} /></b>{t('mt_decisions')}</span>
+            <span><b><CountUp value={p.forums.length} /></b>{t('m_forums')}</span>
+            <span><b><CountUp value={found.length} /></b>{t('mc_open')}</span>
           </div>
         </header>
 

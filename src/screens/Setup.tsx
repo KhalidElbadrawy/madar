@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Ink } from '../ui'
 import { useI18n, useProject } from '../App'
 import { bi, palette, uid, type Activity, type Bi, type Entity, type Line, type Phase, type Project, type Unit } from '../types'
 import type { Key } from '../i18n'
@@ -93,6 +94,7 @@ export default function Setup({ next }: { next: () => void }) {
           <button key={x} role="tab" aria-selected={tab === x} className={`tab ${tab === x ? 'on' : ''}`} onClick={() => setTab(x)}>
             {t(`tab_${x}` as Key)}
             {count[x] !== null && <span className="count">{count[x]}</span>}
+            {tab === x && <Ink id="ink-setup" />}
           </button>
         ))}
       </div>

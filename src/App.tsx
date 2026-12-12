@@ -9,6 +9,7 @@ import Reveal from './screens/Reveal'
 import Resolve from './screens/Resolve'
 import Raci from './screens/Raci'
 import Model from './screens/Model'
+import { Ink } from './ui'
 
 export type Screen = 'landing' | 'setup' | 'claim' | 'reveal' | 'resolve' | 'raci' | 'model'
 
@@ -100,6 +101,7 @@ export default function App() {
             <button key={s} className={`step ${screen === s ? 'on' : ''}`} onClick={() => setScreen(s)} aria-current={screen === s ? 'step' : undefined}>
               <span className="step-n">{i + 1}</span>
               {ctx.t(`step_${s}` as Key)}
+              {screen === s && <Ink id="step-ink" />}
             </button>
           ))}
           <div className="spacer" />
