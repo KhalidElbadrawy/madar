@@ -977,3 +977,17 @@ html.present .stepper .btn-quiet, html.present .save-state, html.present .pill-l
 [dir='rtl'] .ov-ebar i { transform-origin: right; }
 .ov-entities .status { justify-self: end; }
 @media (max-width: 640px) { .ov-entities li { grid-template-columns: 14px 1fr 48px; } .ov-ebar, .ov-entities .status { display: none; } }
+
+/* ---------- Narrow screens ---------- */
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs .tab { flex: none; }
+.raci-meta .row { flex-wrap: wrap; min-inline-size: 0; }
+.raci-meta select { max-inline-size: 100%; min-inline-size: 0; }
+@media (max-width: 640px) { .raci-meta { flex-direction: column; align-items: stretch; } .page-head { flex-wrap: wrap; } }
+@media (max-width: 640px) {
+  .topbar .pill-light, .topbar .crumb, .topbar .theme-btn:not(.theme-toggle) { display: none; }
+  .topbar { gap: 8px; padding-inline: 14px; }
+  .stepper { padding-block: 0; }
+  .stepper .save-state, .stepper > .btn-quiet { display: none; }
+}
