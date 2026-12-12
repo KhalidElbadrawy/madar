@@ -818,7 +818,7 @@ html[dir='rtl'] .trust-item { border-image: linear-gradient(270deg, var(--pacifi
 @media (max-width: 1000px) { .how-grid, .out-grid, .trust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .how-grid, .out-grid, .trust-grid { grid-template-columns: 1fr; } .land-cta { margin-inline: 16px; padding: 48px 20px; } }
 
-.topbar.on-dark { background: rgba(0, 12, 46, .72); -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px); box-shadow: none; }
+.topbar.on-dark { background: #000c2e; box-shadow: none; }
 .topbar.on-dark::after { opacity: .55; }
 .land-projects:has(h2) { padding-block: 8px 24px; }
 .land-projects { padding-block: 0; }
