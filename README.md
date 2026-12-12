@@ -4,7 +4,7 @@ Every role in its orbit.
 
 A workshop tool for governance engagements. Each entity privately claims the activities it owns, the room sees where claims conflict or are missing, and the result becomes a traced RACI. Arabic and English, right-to-left supported.
 
-Status: Phase 2 (setup, private claim round, facilitator preview, reveal, resolution board, RACI). Export arrives in Phase 3.
+Status: Phase 3 (setup, private claim round, reveal, resolution, RACI with checks and sign-off, export to Excel, Word and PowerPoint).
 
 ## Run
 

@@ -331,3 +331,31 @@ html[dir='rtl'] .list-head { letter-spacing: 0; font-size: 14px; }
   .seg-btn { flex: 1; }
 }
 .status-ready { background: #e4eaff; color: var(--cobalt); }
+
+/* Phase 3: export menu, checks, sign-off */
+.export { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.menu { position: absolute; inset-block-start: 46px; inset-inline-end: 0; z-index: 10; min-inline-size: 260px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 30px rgba(12, 35, 60, .18); padding: 6px; display: flex; flex-direction: column; }
+.menu button { text-align: start; padding: 10px 12px; border-radius: var(--radius); font-weight: 600; }
+.menu button:hover { background: #e4eaff; color: var(--blue); }
+.menu p { padding: 6px 12px 4px; border-block-start: 1px solid var(--line); margin-block-start: 4px; }
+.count.bad { background: var(--bad-bg); color: var(--bad); }
+.raci .col-on { background: #f1f4ff; }
+.raci thead .col-on { background: var(--cobalt); }
+.raci-meta select { padding: 4px 8px; font-size: 13px; }
+.findings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.findings li { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 16px; padding: 10px 14px; border-radius: var(--radius); border-inline-start: 4px solid var(--t); background: var(--b); }
+.findings .hard { --t: var(--bad); --b: var(--bad-bg); }
+.findings .soft { --t: var(--warn); --b: var(--warn-bg); }
+.check-ok.solo { padding: 10px 14px; border-radius: var(--radius); font-weight: 600; }
+.signoff-help { margin-block-end: 16px; max-inline-size: 60em; }
+.signoff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.signoff { background: #fff; border: 1px solid var(--line); border-block-start: 4px solid var(--c); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.signoff header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.tally { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+.tally span { display: inline-flex; align-items: center; gap: 5px; }
+.tally .rc { inline-size: 24px; block-size: 24px; font-size: 12px; }
+.so-badge-pending { background: var(--none-bg); color: var(--none); }
+.so-badge-confirmed { background: var(--ok-bg); color: var(--ok); }
+.so-badge-changes, .so-badge-outdated { background: var(--warn-bg); color: var(--warn); }
+.stage-signed { background: var(--ok-bg); color: var(--ok); }
+.stage-resolved { background: #e4eaff; color: var(--cobalt); }

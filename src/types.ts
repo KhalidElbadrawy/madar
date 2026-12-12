@@ -37,6 +37,17 @@ export type Project = {
   order: string[]
   /** When the facilitator revealed the claims to the room. */
   revealedAt?: number
+  /** signoff[entityId]: the entity's confirmation of its own slice of the RACI. */
+  signoff: Record<string, Signoff>
+}
+
+export type Signoff = {
+  status: 'confirmed' | 'changes'
+  by: string
+  comment: string
+  at: number
+  /** The entity's roles at the time of sign-off. If they change later, the sign-off is out of date. */
+  slice: string
 }
 
 export type Status = 'agreed' | 'contested' | 'noA' | 'unclaimed'
@@ -100,11 +111,50 @@ export function progressOf(p: Project): number {
   return Math.round((placed / total) * 100)
 }
 
-export function stageOf(p: Project): 'setup' | 'capture' | 'captured' | 'resolved' {
+export function stageOf(p: Project): 'setup' | 'capture' | 'captured' | 'resolved' | 'signed' {
   const pr = progressOf(p)
   if (pr === 0) return 'setup'
   if (pr < 100) return 'capture'
-  return issues(p).every((a) => isResolved(p, a.id)) ? 'resolved' : 'captured'
+  if (!issues(p).every((a) => isResolved(p, a.id))) return 'captured'
+  return p.entities.every((e) => signoffState(p, e.id) === 'confirmed') ? 'signed' : 'resolved'
+}
+
+/** One entity's roles across all activities, as a comparable string. */
+export const sliceOf = (p: Project, entityId: string) => p.activities.map((a) => `${a.id}:${finalRoles(p, a.id)[entityId] ?? '-'}`).join('|')
+
+export type SignoffState = 'pending' | 'confirmed' | 'changes' | 'outdated'
+
+export function signoffState(p: Project, entityId: string): SignoffState {
+  const s = p.signoff[entityId]
+  if (!s) return 'pending'
+  if (s.status === 'changes') return 'changes'
+  return s.slice === sliceOf(p, entityId) ? 'confirmed' : 'outdated'
+}
+
+export type Finding =
+  | { kind: 'contested' | 'noA' | 'unclaimed' | 'noR' | 'manyC'; activityId: string; n: number }
+  | { kind: 'overloaded'; entityId: string; n: number }
+
+/** Quality checks on the RACI as it stands. */
+export function findings(p: Project): Finding[] {
+  const out: Finding[] = []
+  const limitC = Math.max(2, Math.floor(p.entities.length / 2))
+  const aCount: Record<string, number> = {}
+  for (const a of p.activities) {
+    const rs = finalRoles(p, a.id)
+    const vals = Object.values(rs)
+    const s = finalStatus(p, a.id)
+    if (s !== 'agreed') out.push({ kind: s, activityId: a.id, n: vals.filter((r) => r === 'A').length })
+    else if (!vals.includes('R')) out.push({ kind: 'noR', activityId: a.id, n: 0 })
+    const c = vals.filter((r) => r === 'C').length
+    if (c > limitC) out.push({ kind: 'manyC', activityId: a.id, n: c })
+    for (const [e, r] of Object.entries(rs)) if (r === 'A') aCount[e] = (aCount[e] ?? 0) + 1
+  }
+  // An entity that is Accountable for more than half of the activities is a concentration risk.
+  if (p.entities.length > 2 && p.activities.length >= 4) {
+    for (const e of p.entities) if ((aCount[e.id] ?? 0) > p.activities.length / 2) out.push({ kind: 'overloaded', entityId: e.id, n: aCount[e.id] })
+  }
+  return out
 }
 
 /** Keeps the project consistent after any edit: drops dangling lines and claims, reassigns orphaned activities. */
@@ -141,6 +191,7 @@ export function prune(p: Project): Project {
     notes: Object.fromEntries(Object.entries(p.notes ?? {}).filter(([k]) => actIds.has(k))),
     done: Object.fromEntries(Object.entries(p.done ?? {}).filter(([k]) => actIds.has(k))),
     order: (p.order ?? []).filter((k) => actIds.has(k)),
+    signoff: Object.fromEntries(Object.entries(p.signoff ?? {}).filter(([k]) => entIds.has(k))),
   }
 }
 
@@ -166,5 +217,6 @@ export function blankProject(): Project {
     notes: {},
     done: {},
     order: [],
+    signoff: {},
   }
 }
