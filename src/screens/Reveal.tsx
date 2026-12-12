@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
 import { CountUp } from '../ui'
 import { NeedsSetup, useI18n, useProject } from '../App'
@@ -12,6 +13,14 @@ export default function Reveal({ next, toSetup }: { next: () => void; toSetup: (
   const { project: p, update } = useProject()
   const [filter, setFilter] = useState<Status | 'all'>('all')
   const [preview, setPreview] = useState(false)
+  const [flash, setFlash] = useState(false)
+  const reveal = () => {
+    update((x) => ({ ...x, revealedAt: Date.now() }))
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setFlash(true)
+      setTimeout(() => setFlash(false), 1700)
+    }
+  }
   if (!p.entities.length || !p.activities.length) return <NeedsSetup toSetup={toSetup} />
 
   const open = issues(p)
@@ -31,7 +40,7 @@ export default function Reveal({ next, toSetup }: { next: () => void; toSetup: (
           {done < p.entities.length && <p className="warn">{t('curtainWaiting')}</p>}
           <div className="row center">
             <button className="btn btn-quiet big" onClick={() => setPreview(true)}>{t('previewBtn')}</button>
-            <button className="btn btn-primary" onClick={() => update((x) => ({ ...x, revealedAt: Date.now() }))}>{t('revealBtn')}</button>
+            <button className="btn btn-primary" onClick={reveal}>{t('revealBtn')}</button>
           </div>
         </div>
       </div>
@@ -87,6 +96,13 @@ export default function Reveal({ next, toSetup }: { next: () => void; toSetup: (
 
   return (
     <div className="page">
+      {flash && createPortal(
+        <div className="reveal-flash" aria-hidden="true">
+          <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="78" pathLength={1} /><circle className="sat" cx="100" cy="22" r="7" /></svg>
+          <b>{t('revealing')}</b>
+        </div>,
+        document.body,
+      )}
       {!revealed && (
         <div className="preview-banner" role="status">
           <b>{t('previewBanner')}</b>
@@ -106,7 +122,7 @@ export default function Reveal({ next, toSetup }: { next: () => void; toSetup: (
             <button className="btn btn-primary" onClick={next}>{t('toResolve')}</button>
           </div>
         ) : (
-          <button className="btn btn-primary" onClick={() => update((x) => ({ ...x, revealedAt: Date.now() }))}>{t('revealBtn')}</button>
+          <button className="btn btn-primary" onClick={reveal}>{t('revealBtn')}</button>
         )}
       </div>
 

@@ -76,11 +76,21 @@ export default function Resolve({ next, toSetup }: { next: () => void; toSetup: 
         </div>
       </div>
 
+      {open.length > 0 && nResolved === open.length && (
+        <section className="resolved-card" role="status">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" pathLength={1} /><path d="m20 33 8.5 8.5L45 24" pathLength={1} /></svg>
+          <div>
+            <h2>{t('resolvedTitle')}</h2>
+            <p>{t('resolvedBody')}</p>
+          </div>
+          <button className="btn btn-white" onClick={next}>{t('toRaci')}</button>
+        </section>
+      )}
+
       <div className="resolve-layout">
         <nav className="queue" aria-label={t('queueOpen')}>
           <h3>{t('queueOpen')} <span className="count">{open.length}</span></h3>
           {open.length === 0 ? <p className="muted small">{t('nothingOpen')}</p> : <ul>{open.map(queueItem)}</ul>}
-          {open.length > 0 && nResolved === open.length && <p className="all-done">{t('allResolved')}</p>}
           {agreed.length > 0 && (
             <>
               <h3>{t('queueAgreed')} <span className="count">{agreed.length}</span></h3>

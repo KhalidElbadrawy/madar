@@ -9,9 +9,10 @@ import Reveal from './screens/Reveal'
 import Resolve from './screens/Resolve'
 import Raci from './screens/Raci'
 import Model from './screens/Model'
+import Overview from './screens/Overview'
 import { Ink } from './ui'
 
-export type Screen = 'landing' | 'setup' | 'claim' | 'reveal' | 'resolve' | 'raci' | 'model'
+export type Screen = 'landing' | 'overview' | 'setup' | 'claim' | 'reveal' | 'resolve' | 'raci' | 'model'
 
 type Ctx = {
   lang: Lang
@@ -47,6 +48,20 @@ export default function App() {
     document.documentElement.dataset.theme = theme
     try { localStorage.setItem('madar-theme', theme) } catch { /* storage blocked */ }
   }, [theme])
+  const [present, setPresent] = useState(false)
+  useEffect(() => {
+    const on = () => {
+      const fs = !!document.fullscreenElement
+      setPresent(fs)
+      document.documentElement.classList.toggle('present', fs)
+    }
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  const togglePresent = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.()
+    else document.documentElement.requestFullscreen?.().catch(() => {})
+  }
   const latest = useRef<Project | null>(null)
   latest.current = project
 
@@ -75,7 +90,7 @@ export default function App() {
 
   const openProject = (p: Project) => {
     setProject(p)
-    setScreen(p.guest || (p.entities.length && p.activities.length) ? 'claim' : 'setup')
+    setScreen(p.guest ? 'claim' : p.entities.length && p.activities.length ? 'overview' : 'setup')
   }
   const goHome = async () => {
     if (latest.current) await saveProject(latest.current)
@@ -101,8 +116,13 @@ export default function App() {
         <div className="spacer" />
         {project?.sample && <span className="pill-light">{ctx.t('sample')}</span>}
         {project?.guest && <span className="pill-light">{ctx.t('guestBadge')}</span>}
+        {project && !project.guest && (
+          <button className="theme-btn" onClick={togglePresent} aria-pressed={present} aria-label={ctx.t(present ? 'presentExit' : 'present')} title={ctx.t(present ? 'presentExit' : 'present')}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{present ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}</svg>
+          </button>
+        )}
         {project && (
-          <button className="theme-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={ctx.t(theme === 'dark' ? 'themeLight' : 'themeDark')} title={ctx.t(theme === 'dark' ? 'themeLight' : 'themeDark')}>
+          <button className="theme-btn theme-toggle" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={ctx.t(theme === 'dark' ? 'themeLight' : 'themeDark')} title={ctx.t(theme === 'dark' ? 'themeLight' : 'themeDark')}>
             {theme === 'dark'
               ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
               : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" /></svg>}
@@ -116,6 +136,10 @@ export default function App() {
 
       {project && !project.guest && (
         <nav className="stepper" aria-label="Session stages">
+          <button className={`step-home ${screen === 'overview' ? 'on' : ''}`} onClick={() => setScreen('overview')} aria-label={ctx.t('step_overview')} title={ctx.t('step_overview')} aria-current={screen === 'overview' ? 'step' : undefined}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" /><circle cx="18.6" cy="6.6" r="1.6" fill="currentColor" stroke="none" /></svg>
+            {screen === 'overview' && <Ink id="step-ink" />}
+          </button>
           {steps.map((s, i) => (
             <button key={s} className={`step ${screen === s ? 'on' : ''}`} onClick={() => setScreen(s)} aria-current={screen === s ? 'step' : undefined}>
               <span className="step-n">{i + 1}</span>
@@ -134,6 +158,7 @@ export default function App() {
           <Landing open={openProject} />
         ) : (
           <ProjectCtx.Provider value={{ project, update }}>
+            {screen === 'overview' && !project.guest && <Overview go={setScreen} />}
             {screen === 'setup' && !project.guest && <Setup next={() => setScreen('claim')} />}
             {(screen === 'claim' || project.guest) && <Claim next={() => setScreen('reveal')} toSetup={() => setScreen('setup')} />}
             {screen === 'reveal' && !project.guest && <Reveal next={() => setScreen('resolve')} toSetup={() => setScreen('setup')} />}
