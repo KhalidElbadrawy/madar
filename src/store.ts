@@ -45,7 +45,7 @@ export const isPersistent = () => open().then((db) => db !== null)
 
 export async function listProjects(): Promise<Project[]> {
   const fromDb = await run<Project[]>('readonly', (s) => s.getAll())
-  const all = fromDb ?? [...memory.values()]
+  const all = (fromDb ?? [...memory.values()]).map(prune)
   return all.sort((a, b) => b.updatedAt - a.updatedAt)
 }
 

@@ -83,6 +83,9 @@ export function makeSample(): Project {
     claims: {},
     claimMeta: {},
     resolved,
+    notes: {},
+    done: {},
+    order: [],
   }
   // Four entities have finished. Shared Services still has its cards to place.
   for (const e of p.entities) {

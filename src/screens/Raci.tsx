@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react'
 import { NeedsSetup, useI18n, useProject } from '../App'
-import { statusOf, type Role } from '../types'
+import { finalRoles, finalStatus, type Role } from '../types'
 import type { Key } from '../i18n'
 
 const roles: Role[] = ['R', 'A', 'C', 'I']
@@ -12,18 +12,18 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
   if (!p.entities.length || !p.activities.length) return <NeedsSetup toSetup={toSetup} />
 
   const cell = (a: string, e: string): { role: Role; from: 'claim' | 'resolved' } | null => {
-    const c = p.claims[e]?.[a]
-    if (c === 'A' || c === 'R') return { role: c, from: 'claim' }
-    const r = p.resolved[a]?.[e]
-    return r ? { role: r, from: 'resolved' } : null
+    const role = finalRoles(p, a)[e]
+    return role ? { role, from: p.resolved[a]?.[e] ? 'resolved' : 'claim' } : null
   }
+  const noR = (a: string) => !Object.values(finalRoles(p, a)).includes('R')
 
-  const flagged = p.activities.filter((a) => statusOf(p, a.id) !== 'agreed').length
+  const flagged = p.activities.filter((a) => finalStatus(p, a.id) !== 'agreed').length
   const selAct = sel && p.activities.find((a) => a.id === sel.a)
   const selEnt = sel && p.entities.find((e) => e.id === sel.e)
   const selCell = sel && cell(sel.a, sel.e)
-  const selContested = !!sel && selCell?.role === 'A' && statusOf(p, sel.a) === 'contested'
-  const selWhen = sel && p.claimMeta[sel.e]?.[sel.a]
+  const selContested = !!sel && selCell?.role === 'A' && finalStatus(p, sel.a) === 'contested'
+  const selWhen = sel && (selCell?.from === 'claim' ? p.claimMeta[sel.e]?.[sel.a] : p.done[sel.a])
+  const selNote = sel && p.notes[sel.a]?.trim()
 
   return (
     <div className="page wide">
@@ -64,7 +64,7 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
                   <Fragment key={ph.id}>
                     <tr className="phase-row"><th colSpan={p.entities.length + 2}>{L(ph.name)}</th></tr>
                     {acts.map((a) => {
-                      const s = statusOf(p, a.id)
+                      const s = finalStatus(p, a.id)
                       return (
                         <tr key={a.id} className={s !== 'agreed' ? 'flag' : ''}>
                           <th className="col-act" scope="row">
@@ -84,7 +84,7 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
                               </td>
                             )
                           })}
-                          <td><span className={`status status-${s}`}>{s === 'agreed' ? t('ok') : t(`st_${s}` as Key)}</span></td>
+                          <td><span className={`status status-${s === 'agreed' && noR(a.id) ? 'noA' : s}`}>{s === 'agreed' ? (noR(a.id) ? t('st_noR') : t('ok')) : t(`st_${s}` as Key)}</span></td>
                         </tr>
                       )
                     })}
@@ -108,8 +108,9 @@ export default function Raci({ toSetup }: { toSetup: () => void }) {
               <p>{t(selCell.from === 'claim' ? 'traceClaim' : 'traceResolved')}</p>
               {selContested && <p className="warn">{t('traceContested')}</p>}
               <dl>
-                <dt>{t('source')}</dt><dd>{t(selCell.from === 'claim' ? 'step_claim' : 'step_reveal')}</dd>
-                {selCell.from === 'claim' && selWhen && (<><dt>{t('when')}</dt><dd>{date(selWhen, true)}</dd></>)}
+                <dt>{t('source')}</dt><dd>{t(selCell.from === 'claim' ? 'step_claim' : 'step_resolve')}</dd>
+                {selWhen && (<><dt>{t('when')}</dt><dd>{date(selWhen, true)}</dd></>)}
+                {selNote && (<><dt>{t('traceNote')}</dt><dd className="note-text">{selNote}</dd></>)}
               </dl>
             </>
           )}

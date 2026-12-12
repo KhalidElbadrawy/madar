@@ -2,6 +2,8 @@ export type Lang = 'en' | 'ar'
 export type Bi = { en: string; ar: string }
 export type Claim = 'A' | 'R' | 'N'
 export type Role = 'R' | 'A' | 'C' | 'I'
+/** A role set on the shared screen, or '-' to remove a claimed role. */
+export type Mark = Role | '-'
 
 export type RoleDef = { id: string; name: Bi }
 export type Unit = { id: string; name: Bi; roles: RoleDef[] }
@@ -25,8 +27,16 @@ export type Project = {
   claims: Record<string, Record<string, Claim>>
   /** claimMeta[entityId][activityId]: when the claim was placed (ms since epoch). */
   claimMeta: Record<string, Record<string, number>>
-  /** resolved[activityId][entityId]: roles added on the shared screen. */
-  resolved: Record<string, Record<string, Role>>
+  /** resolved[activityId][entityId]: roles set on the shared screen. They override the claims. */
+  resolved: Record<string, Record<string, Mark>>
+  /** notes[activityId]: the reasoning recorded during resolution. */
+  notes: Record<string, string>
+  /** done[activityId]: when the room marked the activity as resolved. */
+  done: Record<string, number>
+  /** Discussion order for the items that need attention (activity ids). */
+  order: string[]
+  /** When the facilitator revealed the claims to the room. */
+  revealedAt?: number
 }
 
 export type Status = 'agreed' | 'contested' | 'noA' | 'unclaimed'
@@ -49,6 +59,39 @@ export function statusOf(p: Project, activityId: string): Status {
   return r > 0 ? 'noA' : 'unclaimed'
 }
 
+/** The roles as they stand now: claims, overridden by anything set during resolution. */
+export function finalRoles(p: Project, activityId: string): Record<string, Role> {
+  const out: Record<string, Role> = {}
+  for (const e of p.entities) {
+    const c = p.claims[e.id]?.[activityId]
+    const r = p.resolved[activityId]?.[e.id] ?? (c === 'A' || c === 'R' ? c : '-')
+    if (r !== '-') out[e.id] = r
+  }
+  return out
+}
+
+export function finalStatus(p: Project, activityId: string): Status {
+  const rs = Object.values(finalRoles(p, activityId))
+  const a = rs.filter((r) => r === 'A').length
+  if (a > 1) return 'contested'
+  if (a === 1) return 'agreed'
+  return rs.length ? 'noA' : 'unclaimed'
+}
+
+const rank: Record<Status, number> = { contested: 0, unclaimed: 1, noA: 2, agreed: 3 }
+
+/** Activities the room must discuss (anything the claims did not settle), in discussion order. */
+export function issues(p: Project): Activity[] {
+  const pos = (id: string) => {
+    const i = p.order.indexOf(id)
+    return i < 0 ? 1000 + rank[statusOf(p, id)] : i
+  }
+  return p.activities.filter((a) => statusOf(p, a.id) !== 'agreed').sort((x, y) => pos(x.id) - pos(y.id))
+}
+
+/** An issue is resolved once the room marked it done and it has exactly one Accountable. */
+export const isResolved = (p: Project, activityId: string) => !!p.done[activityId] && finalStatus(p, activityId) === 'agreed'
+
 export function progressOf(p: Project): number {
   const total = p.entities.length * p.activities.length
   if (!total) return 0
@@ -57,9 +100,11 @@ export function progressOf(p: Project): number {
   return Math.round((placed / total) * 100)
 }
 
-export function stageOf(p: Project): 'setup' | 'capture' | 'captured' {
+export function stageOf(p: Project): 'setup' | 'capture' | 'captured' | 'resolved' {
   const pr = progressOf(p)
-  return pr === 0 ? 'setup' : pr < 100 ? 'capture' : 'captured'
+  if (pr === 0) return 'setup'
+  if (pr < 100) return 'capture'
+  return issues(p).every((a) => isResolved(p, a.id)) ? 'resolved' : 'captured'
 }
 
 /** Keeps the project consistent after any edit: drops dangling lines and claims, reassigns orphaned activities. */
@@ -92,7 +137,10 @@ export function prune(p: Project): Project {
     lines: p.lines.filter((l) => nodes.has(l.from) && nodes.has(l.to)),
     claims: filterMap(p.claims, entIds, actIds),
     claimMeta: filterMap(p.claimMeta, entIds, actIds),
-    resolved: filterMap(p.resolved, actIds, entIds),
+    resolved: filterMap(p.resolved ?? {}, actIds, entIds),
+    notes: Object.fromEntries(Object.entries(p.notes ?? {}).filter(([k]) => actIds.has(k))),
+    done: Object.fromEntries(Object.entries(p.done ?? {}).filter(([k]) => actIds.has(k))),
+    order: (p.order ?? []).filter((k) => actIds.has(k)),
   }
 }
 
@@ -115,5 +163,8 @@ export function blankProject(): Project {
     claims: {},
     claimMeta: {},
     resolved: {},
+    notes: {},
+    done: {},
+    order: [],
   }
 }

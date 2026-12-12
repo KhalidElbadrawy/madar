@@ -6,9 +6,10 @@ import Landing from './screens/Landing'
 import Setup from './screens/Setup'
 import Claim from './screens/Claim'
 import Reveal from './screens/Reveal'
+import Resolve from './screens/Resolve'
 import Raci from './screens/Raci'
 
-export type Screen = 'landing' | 'setup' | 'claim' | 'reveal' | 'raci'
+export type Screen = 'landing' | 'setup' | 'claim' | 'reveal' | 'resolve' | 'raci'
 
 type Ctx = {
   lang: Lang
@@ -26,7 +27,7 @@ type PCtx = { project: Project; update: (fn: (p: Project) => Project) => void }
 const ProjectCtx = createContext<PCtx>(null!)
 export const useProject = () => useContext(ProjectCtx)
 
-const steps: Screen[] = ['setup', 'claim', 'reveal', 'raci']
+const steps: Screen[] = ['setup', 'claim', 'reveal', 'resolve', 'raci']
 
 export default function App() {
   const [lang, setLang] = useState<Lang>('en')
@@ -113,7 +114,8 @@ export default function App() {
           <ProjectCtx.Provider value={{ project, update }}>
             {screen === 'setup' && <Setup next={() => setScreen('claim')} />}
             {screen === 'claim' && <Claim next={() => setScreen('reveal')} toSetup={() => setScreen('setup')} />}
-            {screen === 'reveal' && <Reveal next={() => setScreen('raci')} toSetup={() => setScreen('setup')} />}
+            {screen === 'reveal' && <Reveal next={() => setScreen('resolve')} toSetup={() => setScreen('setup')} />}
+            {screen === 'resolve' && <Resolve next={() => setScreen('raci')} toSetup={() => setScreen('setup')} />}
             {screen === 'raci' && <Raci toSetup={() => setScreen('setup')} />}
           </ProjectCtx.Provider>
         )}
