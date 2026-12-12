@@ -75,7 +75,7 @@ export default function App() {
 
   return (
     <I18n.Provider value={ctx}>
-      <header className="topbar">
+      <header className={`topbar ${project ? '' : 'on-dark'}`}>
         <button className="brand" onClick={goHome}>
           <span className="brand-mark" aria-hidden="true"><i /></span>
           {ctx.t('appName')}

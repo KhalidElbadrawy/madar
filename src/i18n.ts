@@ -1,5 +1,6 @@
 import type { Lang } from './types'
 import { omAr, omEn } from './i18n.om'
+import { landAr, landEn } from './i18n.landing'
 
 const en = {
   appName: 'Madar',
@@ -228,6 +229,7 @@ const en = {
   exportSoon: 'Excel, Word and PowerPoint export arrive in Phase 3',
   rowsFlagged: 'rows need attention',
   ...omEn,
+  ...landEn,
 }
 
 const ar: typeof en = {
@@ -449,6 +451,7 @@ const ar: typeof en = {
   exportSoon: 'التصدير إلى Excel و Word و PowerPoint يتوفر في المرحلة الثالثة',
   rowsFlagged: 'صفوف تحتاج إلى مراجعة',
   ...omAr,
+  ...landAr,
 }
 
 export type Key = keyof typeof en

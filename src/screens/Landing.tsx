@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { motion } from 'motion/react'
+import heroImg from '../assets/hero.webp'
+import orbitImg from '../assets/orbit.webp'
 import { useI18n } from '../App'
 import { makeSample } from '../sample'
 import { deleteProject, isPersistent, listProjects, parseProjectFile, saveProject } from '../store'
@@ -9,6 +12,54 @@ const floaters = [
   { role: 'A', title: bi('Approve programme charter', 'اعتماد ميثاق البرنامج'), who: bi('Ministry', 'الوزارة') },
   { role: 'R', title: bi('Procure technology vendors', 'التعاقد مع موردي التقنية'), who: bi('Shared Services', 'الخدمات المشتركة') },
   { role: 'C', title: bi('Classify and protect data', 'تصنيف البيانات وحمايتها'), who: bi('Data Authority', 'هيئة البيانات') },
+]
+
+/** Fades a block up the first time it scrolls into view. */
+function Rise({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+  return (
+    <motion.div initial={{ opacity: 0, transform: 'translateY(26px)' }} whileInView={{ opacity: 1, transform: 'translateY(0px)' }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.7, delay, ease: [0.23, 1, 0.32, 1] }}>
+      {children}
+    </motion.div>
+  )
+}
+
+type T = (k: Key) => string
+/** Small looping scenes that show each step. Decorative, so they are hidden from screen readers. */
+const vignettes: ((t: T) => ReactNode)[] = [
+  () => (
+    <>
+      <span className="vl vl-a">A</span><span className="vl vl-r">R</span><span className="vl vl-n">×</span>
+      <i className="vc vc1" /><i className="vc vc2" /><i className="vc vc3" />
+    </>
+  ),
+  (t) => (
+    <>
+      <div className="vrow"><b className="ch ch-a c1">A</b><b className="ch ch-a c2 clash">A</b></div>
+      <div className="vrow"><b className="ch ch-a c3">A</b><b className="ch ch-r c4">R</b></div>
+      <div className="vrow"><b className="ch ch-r c5">R</b><b className="ch ch-r c1">R</b></div>
+      <span className="vcurtain">{t('vg_hidden')}</span>
+    </>
+  ),
+  (t) => (
+    <>
+      <div className="vrow big"><b className="ch ch-a c1">A</b><span className="swap"><b className="ch ch-a c2">A</b><b className="ch ch-r c2">R</b></span><b className="ch ch-c c4">C</b></div>
+      <span className="vok"><i>✓</i>{t('vg_one')}</span>
+    </>
+  ),
+  () => (
+    <>
+      <div className="vgrid">{Array.from({ length: 20 }, (_, i) => <i key={i} className={`g g${'ARCI '.charAt([0, 1, 4, 2, 4, 4, 0, 1, 4, 3, 1, 4, 0, 2, 4, 3, 4, 1, 0, 4][i])}`.trim()} style={{ ['--i' as string]: i }} />)}</div>
+      <div className="vfiles"><b className="fx">XLSX</b><b className="fw">DOCX</b><b className="fp">PPTX</b></div>
+    </>
+  ),
+]
+
+const ico = (d: string) => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+const icons = [
+  ico('M3 5h18M3 12h18M3 19h18M9 5v14M15 5v14'),
+  ico('M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5'),
+  ico('M12 3v4M12 17v4M5 12H3M21 12h-2M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM6 6l1.5 1.5M18 6l-1.5 1.5'),
+  ico('M12 3v12M7 10l5 5 5-5M4 20h16'),
 ]
 
 export default function Landing({ open }: { open: (p: Project) => void }) {
@@ -50,8 +101,9 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
   }
 
   return (
-    <>
+    <div className="landing">
       <section className="hero">
+        <img className="hero-bg" src={heroImg} alt="" aria-hidden="true" />
         <div className="hero-text">
           <span className="eyebrow"><i />Madar · مدار</span>
           <h1>
@@ -74,18 +126,6 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
           </ol>
         </div>
         <div className="hero-art" aria-hidden="true">
-          <div className="orbit-sys">
-            <span className="ring" style={{ ['--d' as string]: '190px', ['--t' as string]: '16s' }}><b style={{ ['--a' as string]: '40deg', ['--c' as string]: '#00B8F5' }} /></span>
-            <span className="ring rev" style={{ ['--d' as string]: '300px', ['--t' as string]: '26s' }}>
-              <b style={{ ['--a' as string]: '110deg', ['--c' as string]: '#FD349C' }} />
-              <b style={{ ['--a' as string]: '290deg', ['--c' as string]: '#ACEAFF' }} />
-            </span>
-            <span className="ring" style={{ ['--d' as string]: '410px', ['--t' as string]: '40s' }}>
-              <b style={{ ['--a' as string]: '200deg', ['--c' as string]: '#B497FF' }} />
-              <b style={{ ['--a' as string]: '330deg', ['--c' as string]: '#00B8F5' }} />
-            </span>
-            <span className="core">RACI</span>
-          </div>
           {floaters.map((f, i) => (
             <div key={f.title.en} className={`float-card f${i}`}>
               <i className={`rc rc-${f.role}`}>{f.role}</i>
@@ -95,9 +135,8 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
         </div>
       </section>
 
-      <section className="page">
-        <h2>{t('yourProjects')}</h2>
-        {projects && projects.length === 0 && <div className="blank"><p>{t('noProjects')}</p></div>}
+      <section className="page land-projects">
+        {!!projects?.length && <h2>{t('yourProjects')}</h2>}
         <div className="projects">
           {projects?.map((p) => {
             const stage = stageOf(p)
@@ -121,6 +160,65 @@ export default function Landing({ open }: { open: (p: Project) => void }) {
         </p>
         {!persistent && <p className="warn">{t('notPersistent')}</p>}
       </section>
-    </>
+
+      <section className="land-sec">
+        <Rise><header className="sec-head"><h2>{t('how_title')}</h2><p>{t('how_sub')}</p></header></Rise>
+        <div className="how-grid">
+          {[1, 2, 3, 4].map((n, i) => (
+            <Rise key={n} delay={i * 0.08}>
+              <article className="how-card">
+                <div className={`vg vg${n}`} aria-hidden="true">{vignettes[n - 1](t)}</div>
+                <span className="how-n">{n}</span>
+                <h3>{t(`how${n}_t` as Key)}</h3>
+                <p>{t(`how${n}_b` as Key)}</p>
+              </article>
+            </Rise>
+          ))}
+        </div>
+      </section>
+
+      <section className="land-sec">
+        <Rise><header className="sec-head"><h2>{t('out_title')}</h2><p>{t('out_sub')}</p></header></Rise>
+        <div className="out-grid">
+          {[1, 2, 3, 4].map((n, i) => (
+            <Rise key={n} delay={i * 0.06}>
+              <article className="out-card">
+                <span className="out-ico" aria-hidden="true">{icons[n - 1]}</span>
+                <h3>{t(`out${n}_t` as Key)}</h3>
+                <p>{t(`out${n}_b` as Key)}</p>
+              </article>
+            </Rise>
+          ))}
+        </div>
+      </section>
+
+      <section className="land-sec trust">
+        <Rise><header className="sec-head"><h2>{t('trust_title')}</h2></header></Rise>
+        <div className="trust-grid">
+          {[1, 2, 3, 4].map((n, i) => (
+            <Rise key={n} delay={i * 0.06}>
+              <div className="trust-item">
+                <h3>{t(`trust${n}_t` as Key)}</h3>
+                <p>{t(`trust${n}_b` as Key)}</p>
+              </div>
+            </Rise>
+          ))}
+        </div>
+      </section>
+
+      <section className="land-cta">
+        <img src={orbitImg} alt="" aria-hidden="true" />
+        <Rise>
+          <h2>{t('cta_title')}</h2>
+          <p>{t('cta_sub')}</p>
+          <div className="hero-actions">
+            <button className="btn btn-white" onClick={openSample}>{t('trySample')}</button>
+            <button className="btn btn-ghost" onClick={() => create(blankProject())}>{t('newProject')}</button>
+          </div>
+        </Rise>
+      </section>
+      <footer className="land-foot"><span className="brand-mark" aria-hidden="true"><i /></span>{t('footer')}</footer>
+    </div>
+
   )
 }
